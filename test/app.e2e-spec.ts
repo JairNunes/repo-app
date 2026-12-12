@@ -48,8 +48,8 @@ describe('Auto Repair Shop API (e2e)', () => {
       const response = await request(app.getHttpServer())
         .post('/auth/login')
         .send({
-          email: process.env.ADMIN_EMAIL || 'admin@oficina.com',
-          password: process.env.ADMIN_PASSWORD || '***REMOVED***',
+          email: process.env.ADMIN_EMAIL || 'admin@example.com',
+          password: process.env.ADMIN_PASSWORD || 'Admin@123',
         })
         .expect(201);
 

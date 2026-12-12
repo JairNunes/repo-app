@@ -5,7 +5,7 @@
 # Uso:
 #   API_BASE=https://abc.execute-api.us-east-1.amazonaws.com/prod \
 #   ADMIN_EMAIL=admin@oficina.com \
-#   ADMIN_PASSWORD=***REMOVED*** \
+#   ADMIN_PASSWORD='<admin-password>' \
 #   CUSTOMER_CPF=11144477735 \
 #   ./scripts/e2e-smoke.sh
 

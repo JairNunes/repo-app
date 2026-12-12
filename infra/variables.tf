@@ -20,14 +20,18 @@ variable "db_password" {
   description = "PostgreSQL password"
   type        = string
   sensitive   = true
-  default     = "postgres"
 }
 
 variable "jwt_secret" {
   description = "JWT secret key"
   type        = string
   sensitive   = true
-  default     = "***REMOVED***"
+}
+
+variable "admin_password" {
+  description = "Password of the seeded admin user"
+  type        = string
+  sensitive   = true
 }
 
 variable "app_replicas" {
