@@ -1,0 +1,48 @@
+{
+  "name": "Auto Repair Shop - Average Time per Status",
+  "description": "Average time spent in each status of the service order workflow",
+  "permissions": "PUBLIC_READ_WRITE",
+  "pages": [
+    {
+      "name": "Time per Status",
+      "widgets": [
+        {
+          "title": "Average time (minutes) in each status, by source status",
+          "layout": { "column": 1, "row": 1, "width": 8, "height": 3 },
+          "visualization": { "id": "viz.bar" },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "query": "SELECT average(durationMinutes) AS 'min' FROM ServiceOrderStatusChanged FACET fromStatus SINCE 7 days ago"
+              }
+            ]
+          }
+        },
+        {
+          "title": "Transitions per hour (volume)",
+          "layout": { "column": 9, "row": 1, "width": 4, "height": 3 },
+          "visualization": { "id": "viz.billboard" },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "query": "SELECT rate(count(*), 1 hour) AS 'transições/hora' FROM ServiceOrderStatusChanged SINCE 7 days ago"
+              }
+            ]
+          }
+        },
+        {
+          "title": "Heatmap: source status vs target status",
+          "layout": { "column": 1, "row": 4, "width": 12, "height": 4 },
+          "visualization": { "id": "viz.heatmap" },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "query": "SELECT count(*) FROM ServiceOrderStatusChanged FACET fromStatus, toStatus SINCE 30 days ago LIMIT MAX"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

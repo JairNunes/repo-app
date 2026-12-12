@@ -1,0 +1,20 @@
+# Alert 2: high latency (p95 > 2s)
+# Condition: p95 response time above 2000 ms for 5 consecutive minutes
+# Severity: Warning
+
+name: "Auto Repair Shop - High latency (p95 > 2s)"
+type: NRQL
+nrql: |
+  SELECT percentile(duration, 95) FROM Transaction
+  WHERE appName = 'oficina-mecanica-api'
+condition:
+  threshold: 2.0
+  operator: above
+  threshold_duration: 300
+  threshold_occurrences: all
+severity: WARNING
+description: >
+  A p95 latency above 2s means the application is responding slowly.
+  Possible causes: slow queries on RDS, a lock in PostgreSQL, the HPA did not
+  scale, cold start of a Lambda the API depends on, New Relic throttling.
+  Investigate with Distributed Tracing.

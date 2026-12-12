@@ -1,0 +1,20 @@
+# Alert 1: service order failure
+# Condition: at least one ServiceOrderError event in a 5-minute window
+# Severity: Critical
+# Notification: e-mail + Slack (optional)
+
+name: "Auto Repair Shop - Service order failure"
+type: NRQL
+nrql: |
+  SELECT count(*) FROM ServiceOrderError SINCE 5 minutes ago
+condition:
+  threshold: 0
+  operator: above
+  threshold_duration: 300
+  threshold_occurrences: at_least_once
+severity: CRITICAL
+# runbook_url: not set. The original pointed to a runbook file that was never written.
+description: >
+  A ServiceOrderError event was recorded, which means a service order
+  operation failed (creation, status transition or notification). Search the
+  logs by the `correlationId` of the event to reproduce the scenario.

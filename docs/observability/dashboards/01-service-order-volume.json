@@ -1,0 +1,60 @@
+{
+  "name": "Auto Repair Shop - Service Order Volume",
+  "description": "Daily volume of service orders created, peaks and trend",
+  "permissions": "PUBLIC_READ_WRITE",
+  "pages": [
+    {
+      "name": "Volume",
+      "widgets": [
+        {
+          "title": "Service orders created per day (last 30 days)",
+          "layout": { "column": 1, "row": 1, "width": 8, "height": 3 },
+          "visualization": { "id": "viz.line" },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "query": "SELECT count(*) AS 'OS criadas' FROM ServiceOrderCreated TIMESERIES 1 day SINCE 30 days ago"
+              }
+            ]
+          }
+        },
+        {
+          "title": "Total in the period",
+          "layout": { "column": 9, "row": 1, "width": 4, "height": 3 },
+          "visualization": { "id": "viz.billboard" },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "query": "SELECT count(*) AS 'Total OS' FROM ServiceOrderCreated SINCE 30 days ago COMPARE WITH 30 days ago"
+              }
+            ]
+          }
+        },
+        {
+          "title": "Service orders by current status (snapshot)",
+          "layout": { "column": 1, "row": 4, "width": 6, "height": 3 },
+          "visualization": { "id": "viz.bar" },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "query": "SELECT latest(toStatus) AS 'Status' FROM ServiceOrderStatusChanged FACET serviceOrderId SINCE 30 days ago LIMIT MAX"
+              }
+            ]
+          }
+        },
+        {
+          "title": "Top 10 customers by service order volume",
+          "layout": { "column": 7, "row": 4, "width": 6, "height": 3 },
+          "visualization": { "id": "viz.table" },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "query": "SELECT count(*) FROM ServiceOrderCreated FACET customerId SINCE 30 days ago LIMIT 10"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
