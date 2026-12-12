@@ -1,4 +1,4 @@
-// newrelic precisa carregar antes de tudo.
+// The New Relic agent has to load before anything else.
 if (process.env.NEW_RELIC_LICENSE_KEY) {
   try {
     require('newrelic');
@@ -31,13 +31,13 @@ async function bootstrap() {
   );
 
   const swagger = new DocumentBuilder()
-    .setTitle('Auto Repair Shop API — Fase 3')
+    .setTitle('Auto Repair Shop API')
     .setDescription(
-      'API NestJS para gestão de oficina mecânica. ' +
-        'Autenticação via JWT (admin email/senha ou customer via Lambda CPF). ' +
-        'Correlation ID propagado em todas requests via header `' +
+      'REST API for an auto repair shop: customers, vehicles, parts, services and service orders. ' +
+        'JWT authentication (admin by e-mail and password, customers by national ID through a Lambda). ' +
+        'A correlation ID travels with every request in the `' +
         CORRELATION_HEADER +
-        '`.',
+        '` header.',
     )
     .setVersion('2.0')
     .addBearerAuth()
