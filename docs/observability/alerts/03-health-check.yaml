@@ -1,0 +1,29 @@
+# Alert 3: health check failed
+# Condition: Synthetic monitor (ping GET /health) returns != 200 for 2 minutes
+# Severity: Critical
+# Setup: create a Synthetic monitor in New Relic pointing to
+#   https://<api-gateway-url>/health every 1 minute
+
+name: "Auto Repair Shop - Health check failed"
+type: SYNTHETIC
+monitor:
+  name: oficina-mecanica-health-ping
+  type: SIMPLE
+  uri: https://<API_GATEWAY_URL>/health
+  frequency: 1m
+  locations:
+    - AWS_US_EAST_1
+    - AWS_US_WEST_2
+  validation_string: "ok"
+  verify_ssl: true
+condition:
+  threshold: 0
+  operator: above
+  threshold_duration: 120
+  threshold_occurrences: all
+severity: CRITICAL
+description: >
+  The health check `GET /health` of the application on EKS returned a status
+  other than 200 for at least 2 consecutive minutes. Likely causes: pod down,
+  RDS unreachable, disk full or memory exhausted. Check the Kubernetes
+  Resources dashboard and `kubectl describe pod -n auto-repair-shop`.

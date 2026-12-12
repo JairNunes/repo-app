@@ -1,0 +1,72 @@
+{
+  "name": "Auto Repair Shop - Kubernetes Resources",
+  "description": "EKS cluster metrics from nri-bundle (CPU and memory of nodes and pods)",
+  "permissions": "PUBLIC_READ_WRITE",
+  "pages": [
+    {
+      "name": "K8s",
+      "widgets": [
+        {
+          "title": "CPU usage per pod (cores)",
+          "layout": { "column": 1, "row": 1, "width": 6, "height": 3 },
+          "visualization": { "id": "viz.line" },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "query": "SELECT average(cpuUsedCores) FROM K8sPodSample WHERE namespace='auto-repair-shop' FACET podName TIMESERIES SINCE 1 hour ago"
+              }
+            ]
+          }
+        },
+        {
+          "title": "Memory usage per pod (MB)",
+          "layout": { "column": 7, "row": 1, "width": 6, "height": 3 },
+          "visualization": { "id": "viz.line" },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "query": "SELECT average(memoryUsedBytes)/1024/1024 AS 'MB' FROM K8sPodSample WHERE namespace='auto-repair-shop' FACET podName TIMESERIES SINCE 1 hour ago"
+              }
+            ]
+          }
+        },
+        {
+          "title": "Worker node CPU (%)",
+          "layout": { "column": 1, "row": 4, "width": 6, "height": 3 },
+          "visualization": { "id": "viz.line" },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "query": "SELECT average(cpuUsedCoresPercent) FROM K8sNodeSample FACET nodeName TIMESERIES SINCE 1 hour ago"
+              }
+            ]
+          }
+        },
+        {
+          "title": "Worker node memory (%)",
+          "layout": { "column": 7, "row": 4, "width": 6, "height": 3 },
+          "visualization": { "id": "viz.line" },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "query": "SELECT average(memoryUsedBytes)/average(memoryCapacityBytes)*100 AS '%' FROM K8sNodeSample FACET nodeName TIMESERIES SINCE 1 hour ago"
+              }
+            ]
+          }
+        },
+        {
+          "title": "Current deployment replicas (HPA)",
+          "layout": { "column": 1, "row": 7, "width": 12, "height": 3 },
+          "visualization": { "id": "viz.area" },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "query": "SELECT latest(numReplicas) FROM K8sDeploymentSample WHERE deploymentName='auto-repair-shop-api' TIMESERIES SINCE 6 hours ago"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
