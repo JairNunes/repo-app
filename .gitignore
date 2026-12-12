@@ -9,3 +9,6 @@ coverage/
 .vscode/
 k8s-rendered/
 newrelic_agent.log
+.terraform/
+*.tfstate
+*.tfstate.*
