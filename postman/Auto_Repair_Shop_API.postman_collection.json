@@ -6,6 +6,8 @@
   },
   "variable": [
     { "key": "base_url", "value": "http://localhost:3000" },
+    { "key": "admin_email", "value": "admin@oficina.com" },
+    { "key": "admin_password", "value": "" },
     { "key": "token", "value": "" },
     { "key": "customer_id", "value": "" },
     { "key": "vehicle_id", "value": "" },
@@ -38,7 +40,7 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"admin@oficina.com\",\n  \"password\": \"Oficina@2024\"\n}"
+              "raw": "{\n  \"email\": \"{{admin_email}}\",\n  \"password\": \"{{admin_password}}\"\n}"
             },
             "url": { "raw": "{{base_url}}/auth/login", "host": ["{{base_url}}"], "path": ["auth", "login"] }
           }
@@ -502,7 +504,7 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"admin@oficina.com\",\n  \"password\": \"Oficina@2024\"\n}"
+              "raw": "{\n  \"email\": \"{{admin_email}}\",\n  \"password\": \"{{admin_password}}\"\n}"
             },
             "url": { "raw": "{{base_url}}/auth/login", "host": ["{{base_url}}"], "path": ["auth", "login"] }
           }

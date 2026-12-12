@@ -27,7 +27,7 @@ resource "kubernetes_secret" "app_secrets" {
     DATABASE_URL   = "postgresql://postgres:${var.db_password}@postgres-service:5432/auto_repair_shop?schema=public"
     JWT_SECRET     = var.jwt_secret
     ADMIN_EMAIL    = "admin@oficina.com"
-    ADMIN_PASSWORD = "Oficina@2024"
+    ADMIN_PASSWORD = var.admin_password
   }
 
   type = "Opaque"
