@@ -26,7 +26,7 @@ async function main() {
     update: { password: hashedPassword },
     create: { email: adminEmail, password: hashedPassword },
   });
-  console.log('Admin: ' + adminEmail + ' / ' + adminPassword);
+  console.log('Admin: ' + adminEmail);
 
   // 2. Services
   const services = await Promise.all([
@@ -143,7 +143,7 @@ async function main() {
   console.log('  ' + so4.id + ' - InExecution     (Joao/Civic)');
 
   console.log('\n=== Seed completed! ===');
-  console.log('Login: ' + adminEmail + ' / ' + adminPassword);
+  console.log('Login: ' + adminEmail);
   console.log('Customers: Joao (12345678901), Maria (98765432100), Carlos (11122233344)');
 }
 
