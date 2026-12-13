@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import * as request from 'supertest';
 import { AppModule } from '../src/app.module';
+import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '../src/infrastructure/prisma/prisma.service';
 
 describe('Auto Repair Shop API (e2e)', () => {
@@ -190,6 +191,105 @@ describe('Auto Repair Shop API (e2e)', () => {
     });
   });
 
+  describe('Customer tokens', () => {
+    let customerToken: string;
+    let otherCustomerToken: string;
+    let pendingOrderId: string;
+
+    const externalUpdate = (token: string | undefined, action: string) => {
+      const call = request(app.getHttpServer()).post(
+        `/service-orders/${pendingOrderId}/external-update`,
+      );
+      if (token) call.set('Authorization', `Bearer ${token}`);
+      return call.send({ action, source: 'e2e' });
+    };
+
+    beforeAll(async () => {
+      // Same payload the auth Lambda signs, with the secret of this API.
+      const jwt = app.get(JwtService, { strict: false });
+      const customer = await prisma.customer.findFirst({
+        where: { document: '12345678909' },
+      });
+      customerToken = jwt.sign({
+        sub: customer!.id,
+        cpf: customer!.document,
+        type: 'customer',
+      });
+      otherCustomerToken = jwt.sign({
+        sub: '00000000-0000-0000-0000-000000000000',
+        cpf: '98765432100',
+        type: 'customer',
+      });
+
+      const created = await request(app.getHttpServer())
+        .post('/admin/service-orders')
+        .set('Authorization', `Bearer ${authToken}`)
+        .send({
+          customerDocument: '12345678909',
+          customerName: 'John Doe',
+          vehicle: {
+            plate: 'ABC1234',
+            make: 'Toyota',
+            model: 'Corolla',
+            year: 2020,
+          },
+          serviceIds: [{ serviceId, quantity: 1 }],
+          partIds: [{ partId, quantity: 2 }],
+        })
+        .expect(201);
+      pendingOrderId = created.body.id;
+
+      for (const step of ['start-diagnosis', 'send-for-approval']) {
+        await request(app.getHttpServer())
+          .post(`/admin/service-orders/${pendingOrderId}/${step}`)
+          .set('Authorization', `Bearer ${authToken}`)
+          .expect(201);
+      }
+    });
+
+    it('should reject a customer token on admin routes', async () => {
+      await request(app.getHttpServer())
+        .get('/admin/service-orders')
+        .set('Authorization', `Bearer ${customerToken}`)
+        .expect(403);
+    });
+
+    it('should reject an external update without a token', async () => {
+      await externalUpdate(undefined, 'approve').expect(401);
+    });
+
+    it("should hide another customer's order", async () => {
+      await externalUpdate(otherCustomerToken, 'approve').expect(404);
+    });
+
+    it('should not let a customer run a shop action', async () => {
+      await externalUpdate(customerToken, 'finalize').expect(403);
+    });
+
+    it('should leave the order untouched after the rejected calls', async () => {
+      const order = await prisma.serviceOrder.findUnique({
+        where: { id: pendingOrderId },
+      });
+
+      expect(order?.status).toBe('AwaitingApproval');
+    });
+
+    it('should let the customer approve their own quote', async () => {
+      const partBefore = await prisma.part.findUnique({
+        where: { id: partId },
+      });
+
+      const response = await externalUpdate(customerToken, 'approve').expect(
+        201,
+      );
+
+      expect(response.body.status).toBe('InExecution');
+
+      const partAfter = await prisma.part.findUnique({ where: { id: partId } });
+      expect(partAfter!.stockQuantity).toBe(partBefore!.stockQuantity - 2);
+    });
+  });
+
   describe('Public Status Query', () => {
     it('should allow customer to check status', async () => {
       const response = await request(app.getHttpServer())
@@ -206,7 +306,7 @@ describe('Auto Repair Shop API (e2e)', () => {
       await request(app.getHttpServer())
         .get(`/service-orders/${serviceOrderId}/status`)
         .query({ customerDocument: '98765432100' })
-        .expect(500);
+        .expect(404);
     });
   });
 
