@@ -10,7 +10,7 @@ import {
   Inject,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
-import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { CombinedAuthGuard } from '@/shared/guards/combined-auth.guard';
 import { IVehicleRepository } from '@/application/ports/vehicle.repository.interface';
 import { IVehicleRepository as IVehicleToken } from '@/application/ports/tokens';
 import { CreateVehicleDto } from './dto/create-vehicle.dto';
@@ -19,7 +19,7 @@ import { Plate } from '@/shared/validation/plate.value-object';
 
 @ApiTags('admin/vehicles')
 @ApiBearerAuth()
-@UseGuards(JwtAuthGuard)
+@UseGuards(CombinedAuthGuard)
 @Controller('admin/vehicles')
 export class VehiclesController {
   constructor(

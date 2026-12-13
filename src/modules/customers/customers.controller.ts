@@ -10,7 +10,7 @@ import {
   Inject,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
-import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { CombinedAuthGuard } from '@/shared/guards/combined-auth.guard';
 import { ICustomerRepository } from '@/application/ports/customer.repository.interface';
 import { ICustomerRepository as ICustomerToken } from '@/application/ports/tokens';
 import { CreateCustomerDto } from './dto/create-customer.dto';
@@ -19,7 +19,7 @@ import { Document } from '@/shared/validation/document.value-object';
 
 @ApiTags('admin/customers')
 @ApiBearerAuth()
-@UseGuards(JwtAuthGuard)
+@UseGuards(CombinedAuthGuard)
 @Controller('admin/customers')
 export class CustomersController {
   constructor(

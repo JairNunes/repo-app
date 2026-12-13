@@ -1,12 +1,12 @@
 import { Controller, Get, UseGuards, Inject } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
-import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { CombinedAuthGuard } from '@/shared/guards/combined-auth.guard';
 import { IServiceOrderRepository } from '@/application/ports/service-order.repository.interface';
 import { IServiceOrderRepository as IServiceOrderToken } from '@/application/ports/tokens';
 
 @ApiTags('admin/metrics')
 @ApiBearerAuth()
-@UseGuards(JwtAuthGuard)
+@UseGuards(CombinedAuthGuard)
 @Controller('admin/metrics')
 export class MetricsController {
   constructor(

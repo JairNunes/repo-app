@@ -14,7 +14,7 @@ import {
   ApiBearerAuth,
   ApiQuery,
 } from '@nestjs/swagger';
-import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { CombinedAuthGuard } from '@/shared/guards/combined-auth.guard';
 import { CreateServiceOrderDto } from './dto/create-service-order.dto';
 import { UpdateStatusExternalDto } from './dto/update-status-external.dto';
 import { CreateServiceOrderUseCase } from '@/application/use-cases/create-service-order.use-case';
@@ -41,7 +41,7 @@ import { NotFoundError } from '@/shared/errors/domain.error';
 
 @ApiTags('admin/service-orders')
 @ApiBearerAuth()
-@UseGuards(JwtAuthGuard)
+@UseGuards(CombinedAuthGuard)
 @Controller('admin/service-orders')
 export class ServiceOrdersController {
   constructor(

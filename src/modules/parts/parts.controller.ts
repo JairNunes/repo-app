@@ -10,7 +10,7 @@ import {
   Inject,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
-import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { CombinedAuthGuard } from '@/shared/guards/combined-auth.guard';
 import { IPartRepository } from '@/application/ports/part.repository.interface';
 import { IPartRepository as IPartToken } from '@/application/ports/tokens';
 import { CreatePartDto } from './dto/create-part.dto';
@@ -18,7 +18,7 @@ import { UpdatePartDto } from './dto/update-part.dto';
 
 @ApiTags('admin/parts')
 @ApiBearerAuth()
-@UseGuards(JwtAuthGuard)
+@UseGuards(CombinedAuthGuard)
 @Controller('admin/parts')
 export class PartsController {
   constructor(

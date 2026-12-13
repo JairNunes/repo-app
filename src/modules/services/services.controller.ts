@@ -10,7 +10,7 @@ import {
   Inject,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
-import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { CombinedAuthGuard } from '@/shared/guards/combined-auth.guard';
 import { IServiceRepository } from '@/application/ports/service.repository.interface';
 import { IServiceRepository as IServiceToken } from '@/application/ports/tokens';
 import { CreateServiceDto } from './dto/create-service.dto';
@@ -18,7 +18,7 @@ import { UpdateServiceDto } from './dto/update-service.dto';
 
 @ApiTags('admin/services')
 @ApiBearerAuth()
-@UseGuards(JwtAuthGuard)
+@UseGuards(CombinedAuthGuard)
 @Controller('admin/services')
 export class ServicesController {
   constructor(
