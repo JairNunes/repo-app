@@ -9,6 +9,7 @@ import { ServiceOrder } from '@/domain/service-orders/service-order.entity';
 import {
   NotFoundError,
   BusinessRuleViolationError,
+  ForbiddenError,
 } from '@/shared/errors/domain.error';
 import { ServiceOrderStatus } from '@/domain/service-orders/service-order-status.enum';
 import { PrismaService } from '@/infrastructure/prisma/prisma.service';
@@ -20,10 +21,22 @@ export type ExternalAction =
   | 'finalize'
   | 'deliver';
 
+/** Who is asking for the change, taken from the JWT by the controller. */
+export type ExternalActor =
+  | { type: 'admin' }
+  | { type: 'customer'; customerId: string };
+
+/** A customer decides on the quote. Everything else is the shop's job. */
+export const CUSTOMER_ACTIONS: readonly ExternalAction[] = [
+  'approve',
+  'reject',
+];
+
 export interface UpdateStatusExternalInput {
   serviceOrderId: string;
   action: ExternalAction;
   source: string;
+  actor: ExternalActor;
 }
 
 @Injectable()
@@ -36,10 +49,21 @@ export class UpdateStatusExternalUseCase {
   ) {}
 
   async execute(input: UpdateStatusExternalInput) {
+    const { actor } = input;
+
+    if (actor.type === 'customer' && !CUSTOMER_ACTIONS.includes(input.action)) {
+      throw new ForbiddenError('Customers can only approve or reject a quote');
+    }
+
     const data = await this.serviceOrderRepository.findById(
       input.serviceOrderId,
     );
-    if (!data) {
+    // An order that belongs to someone else is reported as missing, so the
+    // response does not confirm that the ID exists.
+    if (
+      !data ||
+      (actor.type === 'customer' && data.customerId !== actor.customerId)
+    ) {
       throw new NotFoundError('Service order not found');
     }
 

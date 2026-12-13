@@ -9,6 +9,7 @@ import {
   ValidationError,
   BusinessRuleViolationError,
   NotFoundError,
+  ForbiddenError,
 } from '../errors/domain.error';
 
 @Catch()
@@ -28,6 +29,9 @@ export class AllExceptionsFilter implements ExceptionFilter {
       message = exception.message;
     } else if (exception instanceof BusinessRuleViolationError) {
       status = HttpStatus.UNPROCESSABLE_ENTITY;
+      message = exception.message;
+    } else if (exception instanceof ForbiddenError) {
+      status = HttpStatus.FORBIDDEN;
       message = exception.message;
     } else if (exception instanceof NotFoundError) {
       status = HttpStatus.NOT_FOUND;

@@ -2,6 +2,7 @@ import {
   UpdateStatusExternalUseCase,
   UpdateStatusExternalInput,
   ExternalAction,
+  ExternalActor,
 } from './update-status-external.use-case';
 import { IServiceOrderRepository } from '../ports/service-order.repository.interface';
 import { IPartRepository } from '../ports/part.repository.interface';
@@ -9,7 +10,10 @@ import { ServiceOrderStatus } from '@/domain/service-orders/service-order-status
 import {
   NotFoundError,
   BusinessRuleViolationError,
+  ForbiddenError,
 } from '@/shared/errors/domain.error';
+
+const ADMIN: ExternalActor = { type: 'admin' };
 
 describe('UpdateStatusExternalUseCase', () => {
   let useCase: UpdateStatusExternalUseCase;
@@ -82,6 +86,7 @@ describe('UpdateStatusExternalUseCase', () => {
         serviceOrderId: 'order-1',
         action: 'start-diagnosis',
         source: 'external-system',
+        actor: ADMIN,
       };
 
       const result = await useCase.execute(input);
@@ -108,6 +113,7 @@ describe('UpdateStatusExternalUseCase', () => {
         serviceOrderId: 'order-1',
         action: 'start-diagnosis',
         source: 'external-system',
+        actor: ADMIN,
       };
 
       await expect(useCase.execute(input)).rejects.toThrow(
@@ -141,6 +147,7 @@ describe('UpdateStatusExternalUseCase', () => {
         serviceOrderId: 'order-1',
         action: 'approve',
         source: 'external-system',
+        actor: ADMIN,
       };
 
       const result = await useCase.execute(input);
@@ -168,6 +175,7 @@ describe('UpdateStatusExternalUseCase', () => {
         serviceOrderId: 'order-1',
         action: 'approve',
         source: 'external-system',
+        actor: ADMIN,
       };
 
       await expect(useCase.execute(input)).rejects.toThrow(
@@ -201,6 +209,7 @@ describe('UpdateStatusExternalUseCase', () => {
         serviceOrderId: 'order-1',
         action: 'approve',
         source: 'external-system',
+        actor: ADMIN,
       };
 
       await useCase.execute(input);
@@ -226,6 +235,7 @@ describe('UpdateStatusExternalUseCase', () => {
         serviceOrderId: 'order-1',
         action: 'reject',
         source: 'external-system',
+        actor: ADMIN,
       };
 
       const result = await useCase.execute(input);
@@ -248,6 +258,7 @@ describe('UpdateStatusExternalUseCase', () => {
         serviceOrderId: 'order-1',
         action: 'reject',
         source: 'external-system',
+        actor: ADMIN,
       };
 
       await expect(useCase.execute(input)).rejects.toThrow(
@@ -274,6 +285,7 @@ describe('UpdateStatusExternalUseCase', () => {
         serviceOrderId: 'order-1',
         action: 'finalize',
         source: 'external-system',
+        actor: ADMIN,
       };
 
       const result = await useCase.execute(input);
@@ -297,6 +309,7 @@ describe('UpdateStatusExternalUseCase', () => {
         serviceOrderId: 'order-1',
         action: 'finalize',
         source: 'external-system',
+        actor: ADMIN,
       };
 
       await expect(useCase.execute(input)).rejects.toThrow(
@@ -323,6 +336,7 @@ describe('UpdateStatusExternalUseCase', () => {
         serviceOrderId: 'order-1',
         action: 'deliver',
         source: 'external-system',
+        actor: ADMIN,
       };
 
       const result = await useCase.execute(input);
@@ -346,12 +360,103 @@ describe('UpdateStatusExternalUseCase', () => {
         serviceOrderId: 'order-1',
         action: 'deliver',
         source: 'external-system',
+        actor: ADMIN,
       };
 
       await expect(useCase.execute(input)).rejects.toThrow(
         BusinessRuleViolationError,
       );
     });
+  });
+
+  describe('execute - who is asking', () => {
+    const owner: ExternalActor = { type: 'customer', customerId: 'customer-1' };
+    const stranger: ExternalActor = {
+      type: 'customer',
+      customerId: 'customer-2',
+    };
+
+    beforeEach(() => {
+      mockPrismaService.$transaction.mockImplementation(async (callback: any) =>
+        callback(),
+      );
+    });
+
+    it('lets a customer approve the quote of their own order', async () => {
+      const order = createMockServiceOrder({
+        status: ServiceOrderStatus.AwaitingApproval,
+      });
+      mockServiceOrderRepository.findById.mockResolvedValue(order);
+      mockServiceOrderRepository.updateStatus.mockResolvedValue(order);
+
+      await useCase.execute({
+        serviceOrderId: 'order-1',
+        action: 'approve',
+        source: 'email',
+        actor: owner,
+      });
+
+      expect(mockServiceOrderRepository.updateStatus).toHaveBeenCalledWith(
+        'order-1',
+        ServiceOrderStatus.InExecution,
+        expect.objectContaining({ executionStartedAt: expect.any(Date) }),
+      );
+    });
+
+    it('lets a customer reject the quote of their own order', async () => {
+      const order = createMockServiceOrder({
+        status: ServiceOrderStatus.AwaitingApproval,
+      });
+      mockServiceOrderRepository.findById.mockResolvedValue(order);
+      mockServiceOrderRepository.updateStatus.mockResolvedValue(order);
+
+      await useCase.execute({
+        serviceOrderId: 'order-1',
+        action: 'reject',
+        source: 'email',
+        actor: owner,
+      });
+
+      expect(mockServiceOrderRepository.updateStatus).toHaveBeenCalledWith(
+        'order-1',
+        ServiceOrderStatus.InDiagnosis,
+      );
+    });
+
+    it("reports another customer's order as not found and changes nothing", async () => {
+      mockServiceOrderRepository.findById.mockResolvedValue(
+        createMockServiceOrder({ status: ServiceOrderStatus.AwaitingApproval }),
+      );
+
+      await expect(
+        useCase.execute({
+          serviceOrderId: 'order-1',
+          action: 'approve',
+          source: 'email',
+          actor: stranger,
+        }),
+      ).rejects.toThrow(NotFoundError);
+
+      expect(mockPartRepository.decrementStock).not.toHaveBeenCalled();
+      expect(mockServiceOrderRepository.updateStatus).not.toHaveBeenCalled();
+    });
+
+    it.each<ExternalAction>(['start-diagnosis', 'finalize', 'deliver'])(
+      'does not let a customer run "%s", even on their own order',
+      async (action) => {
+        await expect(
+          useCase.execute({
+            serviceOrderId: 'order-1',
+            action,
+            source: 'email',
+            actor: owner,
+          }),
+        ).rejects.toThrow(ForbiddenError);
+
+        expect(mockServiceOrderRepository.findById).not.toHaveBeenCalled();
+        expect(mockServiceOrderRepository.updateStatus).not.toHaveBeenCalled();
+      },
+    );
   });
 
   describe('execute - general', () => {
@@ -362,6 +467,7 @@ describe('UpdateStatusExternalUseCase', () => {
         serviceOrderId: 'non-existent',
         action: 'start-diagnosis',
         source: 'external-system',
+        actor: ADMIN,
       };
 
       await expect(useCase.execute(input)).rejects.toThrow(NotFoundError);
@@ -378,6 +484,7 @@ describe('UpdateStatusExternalUseCase', () => {
         serviceOrderId: 'order-1',
         action: 'unknown' as ExternalAction,
         source: 'external-system',
+        actor: ADMIN,
       };
 
       await expect(useCase.execute(input)).rejects.toThrow(
@@ -404,6 +511,7 @@ describe('UpdateStatusExternalUseCase', () => {
           serviceOrderId: 'order-1',
           action,
           source: 'external-system',
+          actor: ADMIN,
         };
 
         await expect(useCase.execute(input)).rejects.toThrow(
@@ -429,6 +537,7 @@ describe('UpdateStatusExternalUseCase', () => {
         serviceOrderId: 'order-1',
         action: 'start-diagnosis',
         source: 'mobile-app',
+        actor: ADMIN,
       };
 
       await useCase.execute(input);
@@ -463,6 +572,7 @@ describe('UpdateStatusExternalUseCase', () => {
         serviceOrderId: 'order-1',
         action: 'approve',
         source: 'external-system',
+        actor: ADMIN,
       };
 
       await useCase.execute(input);

@@ -14,7 +14,14 @@ import {
   ApiBearerAuth,
   ApiQuery,
 } from '@nestjs/swagger';
-import { CombinedAuthGuard } from '@/shared/guards/combined-auth.guard';
+import {
+  AllowUserTypes,
+  CombinedAuthGuard,
+} from '@/shared/guards/combined-auth.guard';
+import {
+  AuthenticatedUser,
+  CurrentUser,
+} from '@/shared/guards/authenticated-user';
 import { CreateServiceOrderDto } from './dto/create-service-order.dto';
 import { UpdateStatusExternalDto } from './dto/update-status-external.dto';
 import { CreateServiceOrderUseCase } from '@/application/use-cases/create-service-order.use-case';
@@ -28,6 +35,7 @@ import { ListActiveServiceOrdersUseCase } from '@/application/use-cases/list-act
 import {
   UpdateStatusExternalUseCase,
   ExternalAction,
+  ExternalActor,
 } from '@/application/use-cases/update-status-external.use-case';
 import { IServiceOrderRepository } from '@/application/ports/service-order.repository.interface';
 import { ICustomerRepository } from '@/application/ports/customer.repository.interface';
@@ -223,18 +231,30 @@ export class PublicServiceOrdersController {
   }
 
   @Post(':id/external-update')
+  @ApiBearerAuth()
+  @UseGuards(CombinedAuthGuard)
+  @AllowUserTypes('admin', 'customer')
   @ApiOperation({
     summary:
-      'Update service order status via external mechanism (email, webhook, etc.)',
+      'Update service order status from an external channel (e-mail link, webhook). ' +
+      'A customer token can approve or reject the quote of its own order. ' +
+      'An admin token can run any action.',
   })
   async externalStatusUpdate(
     @Param('id') id: string,
     @Body() dto: UpdateStatusExternalDto,
+    @CurrentUser() user: AuthenticatedUser,
   ) {
+    const actor: ExternalActor =
+      user.type === 'customer'
+        ? { type: 'customer', customerId: user.userId }
+        : { type: 'admin' };
+
     return this.updateStatusExternalUseCase.execute({
       serviceOrderId: id,
       action: dto.action as ExternalAction,
       source: dto.source,
+      actor,
     });
   }
 }

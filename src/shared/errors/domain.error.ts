@@ -26,6 +26,13 @@ export class NotFoundError extends DomainError {
   }
 }
 
+export class ForbiddenError extends DomainError {
+  constructor(message: string) {
+    super(message);
+    this.name = 'ForbiddenError';
+  }
+}
+
 export class InsufficientStockError extends BusinessRuleViolationError {
   constructor(partName: string, required: number, available: number) {
     super(
