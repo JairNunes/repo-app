@@ -26,8 +26,9 @@ Swagger UI is served at `/docs`, generated from the controllers and DTOs. Main r
 | Route | Auth | Purpose |
 |---|---|---|
 | `POST /auth/login` | none | Admin login, returns a JWT |
-| `/admin/customers`, `/admin/vehicles`, `/admin/services`, `/admin/parts` | JWT | CRUD |
-| `POST /admin/service-orders`, then `POST /admin/service-orders/:id/<action>` | JWT | Create an order and move it: `start-diagnosis`, `send-for-approval`, `approve`, `reject`, `finalize`, `deliver` |
+| `/admin/customers`, `/admin/vehicles`, `/admin/services`, `/admin/parts` | admin JWT | CRUD |
+| `POST /admin/service-orders`, then `POST /admin/service-orders/:id/<action>` | admin JWT | Create an order and move it: `start-diagnosis`, `send-for-approval`, `approve`, `reject`, `finalize`, `deliver` |
+| `POST /service-orders/:id/external-update` | admin or customer JWT | A customer approves or rejects the quote of their own order. An admin can run any action |
 | `GET /service-orders/:id/status?customerDocument=...` | none | A customer checks an order with their document number |
 
 ## Architecture
@@ -60,7 +61,7 @@ flowchart LR
 ```
 
 - A controller in `src/modules` validates the DTO and calls a use case in `src/application`. The use case loads data through repository ports, applies the rules of the entity in `src/domain`, and saves through the Prisma adapters in `src/infrastructure`.
-- Two issuers sign JWTs with one shared secret: this API for admins (`type: admin`) and the Auth Lambda for customers (`type: customer`). [`jwt.strategy.ts`](src/modules/auth/jwt.strategy.ts) verifies both.
+- Two issuers sign JWTs with one shared secret: this API for admins (`type: admin`) and the Auth Lambda for customers (`type: customer`). [`jwt.strategy.ts`](src/modules/auth/jwt.strategy.ts) verifies both, and [`CombinedAuthGuard`](src/shared/guards/combined-auth.guard.ts) decides per route which type gets in: admin only, unless the route says otherwise ([ADR 0004](docs/adr/0004-token-type-authorization.md)).
 - When an order is finalized or delivered, the API posts the status change to the Notify Lambda and does not wait for the answer.
 - On AWS the same image runs on EKS behind a Network Load Balancer ([`k8s/app-deployment.yaml`](k8s/app-deployment.yaml)), with PostgreSQL on RDS. Locally, Docker Compose runs the API and PostgreSQL.
 - Sequence diagrams and the data model are in [`docs/architecture`](docs/architecture).
@@ -97,9 +98,10 @@ npm run test:cov  # unit tests with coverage
 npm run test:e2e  # HTTP tests against a real database
 ```
 
-- **Unit:** 13 spec files next to the code: the domain entity, every use case, the document and plate value objects, and the correlation ID middleware. Repositories are mocked.
+- **Unit:** 17 spec files next to the code: the domain entity, every use case, the document and plate value objects, the correlation ID middleware, the auth guard and the JWT strategy. Repositories are mocked.
+- **Authorization:** [`service-orders.authorization.spec.ts`](src/modules/service-orders/service-orders.authorization.spec.ts) sends real HTTP requests through the guard, the JWT strategy and the use case, with fake repositories. [`route-protection.spec.ts`](src/shared/guards/route-protection.spec.ts) walks every controller and fails when a route has no guard and is not on the list of public routes. Both run with `npm test`.
 - **Coverage gate:** Jest fails below 60% lines, functions and statements or 40% branches over `domain/`, `application/` and `shared/` ([`package.json`](package.json)). CI runs with `--coverage`.
-- **End to end:** [`test/app.e2e-spec.ts`](test/app.e2e-spec.ts) starts the whole app with Supertest and walks an order from creation to delivery. It needs a migrated and seeded PostgreSQL and deletes business data, so use a throwaway database. CI does not run it.
+- **End to end:** [`test/app.e2e-spec.ts`](test/app.e2e-spec.ts) starts the whole app with Supertest, walks an order from creation to delivery and checks what a customer token can and cannot do. It needs a migrated and seeded PostgreSQL and deletes business data, so use a throwaway database. CI does not run it.
 - **Smoke:** [`scripts/e2e-smoke.sh`](scripts/e2e-smoke.sh) checks a deployed environment with `curl` and `jq`.
 
 ## Project structure
@@ -125,13 +127,13 @@ scripts/            smoke test for a deployed environment
 
 - **Synchronous HTTP, no queue** ([ADR 0001](docs/adr/0001-synchronous-http-communication.md)). The flow is easy to read and trace. The cost: a failed notification is logged and lost, there is no retry.
 - **One JWT secret shared by two issuers** ([RFC 0002](docs/rfc/0002-customer-authentication-strategy.md)). No identity provider to run. The cost: rotating the secret touches two deployments, and customer login by national ID has no second factor.
+- **Authorization in two layers** ([ADR 0004](docs/adr/0004-token-type-authorization.md)). The guard checks the token type per route and the use case checks that a customer acts on their own order. A test fails when a route is added without a guard and is not on the list of public routes. The cost: a customer has to log in before approving a quote from an e-mail link.
 - **Price snapshots in integer cents.** Each order line copies the unit price when the order is created ([`schema.prisma`](prisma/schema.prisma)), so a later price change does not alter existing orders. The cost: totals are stored, not derived.
 - **HPA on CPU and memory** ([ADR 0002](docs/adr/0002-hpa-on-cpu-and-memory.md)), **one API Gateway for Lambdas and API** ([ADR 0003](docs/adr/0003-single-api-gateway.md)), **AWS** ([RFC 0001](docs/rfc/0001-cloud-provider-choice.md)) and **New Relic** ([RFC 0003](docs/rfc/0003-observability-tool.md)) each have a record with the alternatives. Index: [`docs/README.md`](docs/README.md).
 
 Known limits:
 
-- [`CombinedAuthGuard`](src/shared/guards/combined-auth.guard.ts), which checks the token type per route, is written but not applied. Controllers use the plain JWT guard, so admin routes do not reject customer tokens yet.
-- `POST /service-orders/:id/external-update` stands in for an e-mail or webhook callback and has no authentication.
+- `GET /service-orders/:id/status` is public. The order ID and the customer's document number are enough to read the status of an order.
 - Approving a quote decrements stock and changes the status inside `prisma.$transaction`, but the repositories do not use the transaction client, so the two writes are not atomic. This is also where a use case imports `PrismaService` directly.
 - `Customer` has no e-mail column, so the notification payload carries an empty `customerEmail`.
 - Liveness and readiness share `/health`, which includes the database check, so a database outage also restarts pods.

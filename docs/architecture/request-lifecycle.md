@@ -11,7 +11,7 @@ sequenceDiagram
     autonumber
     actor A as Admin
     participant Mid as Middlewares
-    participant Guard as JwtAuthGuard
+    participant Guard as CombinedAuthGuard
     participant UC as CreateServiceOrderUseCase
     participant DB as PostgreSQL
     participant NR as New Relic
@@ -22,6 +22,7 @@ sequenceDiagram
     Mid->>Mid: set X-Correlation-ID on the response
     Mid->>Guard: canActivate
     Guard->>Guard: verify JWT signature and expiry
+    Guard->>Guard: check that the token type is admin
     Guard->>UC: execute with customer document, vehicle, services, parts
     UC->>UC: validate the document and the plate
     UC->>DB: find or create Customer
@@ -43,7 +44,7 @@ Notes:
 - The request log line has `method`, `path`, `statusCode` and `responseTime`. Its level follows the status code: `error` for 5xx, `warn` for 4xx, `info` otherwise.
 - The use case is [`create-service-order.use-case.ts`](../../src/application/use-cases/create-service-order.use-case.ts). The document (CPF or CNPJ, the Brazilian IDs for people and companies) and the license plate are validated by value objects in [`src/shared/validation`](../../src/shared/validation).
 - The New Relic steps only have an effect when the agent is running, which needs `NEW_RELIC_LICENSE_KEY`. Locally the request works the same without it.
-- The guard on the admin controllers is [`JwtAuthGuard`](../../src/modules/auth/jwt-auth.guard.ts). [`CombinedAuthGuard`](../../src/shared/guards/combined-auth.guard.ts), which also checks the token type against `@AllowUserTypes` (default: admin only), is implemented but not applied yet. See [RFC 0002](../rfc/0002-customer-authentication-strategy.md).
+- The guard on the admin controllers is [`CombinedAuthGuard`](../../src/shared/guards/combined-auth.guard.ts). It answers 401 to an invalid token and 403 to a valid token of the wrong type (admin only, unless the route lists other types with `@AllowUserTypes`), and it writes `userId` and `userType` to the correlation store. See [ADR 0004](../adr/0004-token-type-authorization.md).
 
 ## Notifying the customer
 

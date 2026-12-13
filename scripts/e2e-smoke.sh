@@ -67,8 +67,33 @@ RESPONSE_CORR=$(curl -sS -X GET "$API_BASE/admin/service-orders" \
 step "7. Customer JWT não acessa rota /admin/*"
 STATUS=$(curl -s -o /dev/null -w "%{http_code}" "$API_BASE/admin/service-orders" \
   -H "Authorization: Bearer $CUSTOMER_TOKEN")
-[ "$STATUS" = "401" ] || [ "$STATUS" = "403" ] && ok "customer bloqueado de rota admin ($STATUS)" \
-  || fail "esperado 401/403, recebido $STATUS"
+[ "$STATUS" = "403" ] && ok "customer bloqueado de rota admin ($STATUS)" \
+  || fail "esperado 403, recebido $STATUS"
+
+step "8. external-update exige token"
+UNKNOWN_ORDER="00000000-0000-0000-0000-000000000000"
+STATUS=$(curl -s -o /dev/null -w "%{http_code}" -X POST \
+  "$API_BASE/service-orders/$UNKNOWN_ORDER/external-update" \
+  -H "Content-Type: application/json" \
+  -d '{"action":"approve","source":"smoke"}')
+[ "$STATUS" = "401" ] && ok "sem token: bloqueado ($STATUS)" \
+  || fail "esperado 401 sem token, recebido $STATUS"
+
+step "9. Customer JWT não executa ação da oficina nem altera OS de outro cliente"
+STATUS=$(curl -s -o /dev/null -w "%{http_code}" -X POST \
+  "$API_BASE/service-orders/$UNKNOWN_ORDER/external-update" \
+  -H "Authorization: Bearer $CUSTOMER_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"action":"finalize","source":"smoke"}')
+[ "$STATUS" = "403" ] && ok "ação da oficina negada ao customer ($STATUS)" \
+  || fail "esperado 403, recebido $STATUS"
+STATUS=$(curl -s -o /dev/null -w "%{http_code}" -X POST \
+  "$API_BASE/service-orders/$UNKNOWN_ORDER/external-update" \
+  -H "Authorization: Bearer $CUSTOMER_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"action":"approve","source":"smoke"}')
+[ "$STATUS" = "404" ] && ok "OS que não é do customer responde 404" \
+  || fail "esperado 404, recebido $STATUS"
 
 echo ""
 echo -e "${GREEN}=== TODOS OS TESTES E2E PASSARAM ===${NC}"

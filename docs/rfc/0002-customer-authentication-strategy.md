@@ -43,4 +43,4 @@ There is no refresh token and no MFA. The token expires in 24 hours and the cust
 Checked against the code when this record was restored:
 
 - [`jwt.strategy.ts`](../../src/modules/auth/jwt.strategy.ts) reads `type` and `cpf` from the payload, and [`auth.service.ts`](../../src/modules/auth/auth.service.ts) signs admin tokens with `type: "admin"`.
-- [`CombinedAuthGuard`](../../src/shared/guards/combined-auth.guard.ts) and its `@AllowUserTypes` decorator are implemented, but the controllers still use [`JwtAuthGuard`](../../src/modules/auth/jwt-auth.guard.ts), which checks only signature and expiry. Until the combined guard is applied, admin routes do not reject a token with `type: "customer"`.
+- [`CombinedAuthGuard`](../../src/shared/guards/combined-auth.guard.ts) and its `@AllowUserTypes` decorator are applied to every admin controller since December 2026, so admin routes answer 403 to a token with `type: "customer"`. Until then the controllers used a guard that checked only signature and expiry. The details are in [ADR 0004](../adr/0004-token-type-authorization.md).

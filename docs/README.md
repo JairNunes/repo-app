@@ -9,6 +9,7 @@ Each ADR and RFC ends with an "Implementation status" section that says where th
 - [ADR 0001: Synchronous HTTP communication between services](adr/0001-synchronous-http-communication.md)
 - [ADR 0002: HPA on CPU and memory, 2 to 10 replicas](adr/0002-hpa-on-cpu-and-memory.md)
 - [ADR 0003: A single API Gateway in front of everything](adr/0003-single-api-gateway.md)
+- [ADR 0004: The token type decides which routes a caller can use](adr/0004-token-type-authorization.md)
 
 ## Requests for comments (RFC)
 

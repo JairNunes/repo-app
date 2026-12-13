@@ -9,6 +9,7 @@
     { "key": "admin_email", "value": "admin@oficina.com" },
     { "key": "admin_password", "value": "" },
     { "key": "token", "value": "" },
+    { "key": "customer_token", "value": "" },
     { "key": "customer_id", "value": "" },
     { "key": "vehicle_id", "value": "" },
     { "key": "service_id", "value": "" },
@@ -441,7 +442,8 @@
       ]
     },
     {
-      "name": "07. Service Orders - Public",
+      "name": "07. Service Orders - Customer",
+      "description": "The status check is public. External update needs a JWT: a customer token (set `customer_token` with the answer of the auth Lambda, POST /auth/cpf) can approve or reject the quote of its own order, and an admin token can run any action.",
       "item": [
         {
           "name": "Check Order Status (public)",
@@ -457,10 +459,10 @@
           }
         },
         {
-          "name": "External Update - Approve (email/webhook)",
+          "name": "External Update - Approve (customer token)",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [{ "key": "Authorization", "value": "Bearer {{customer_token}}" }, { "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"action\": \"approve\",\n  \"source\": \"email\"\n}"
@@ -469,10 +471,10 @@
           }
         },
         {
-          "name": "External Update - Reject (email/webhook)",
+          "name": "External Update - Reject (customer token)",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [{ "key": "Authorization", "value": "Bearer {{customer_token}}" }, { "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"action\": \"reject\",\n  \"source\": \"webhook\"\n}"
@@ -615,10 +617,10 @@
           }
         },
         {
-          "name": "Step 7b - Approve (via external/public)",
+          "name": "Step 7b - Approve (via external update, admin token)",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"action\": \"approve\",\n  \"source\": \"email\"\n}"

@@ -54,7 +54,7 @@ The YAML files describe each alert (query, threshold, duration, severity) as a r
 - The service order failure alert and the "Integration failures" and "Auth" widgets depend on events that the code does not emit yet (see the table above), so they stay empty.
 - `ServiceOrderStatusChanged` is sent without `durationMinutes`, so the first widget of the time-per-status dashboard has no data.
 - Only log records carry `correlationId`. Custom events and transactions are not tagged with it.
-- `userId` and `userType` reach the logs only through `CombinedAuthGuard`, which the controllers do not use yet.
+- `userId` and `userType` are in the log records of protected routes, written by `CombinedAuthGuard`. Records of public routes have neither.
 
 ## Initial setup
 
